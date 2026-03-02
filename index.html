@@ -1,0 +1,672 @@
+<!doctype html>
+<html lang="en">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Irregular Verb Slot Machine</title>
+  <script src="/_sdk/element_sdk.js"></script>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html, body {
+            height: 100%;
+            width: 100%;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100%;
+            width: 100%;
+        }
+
+        .app-wrapper {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            overflow: auto;
+        }
+
+        .machine-container {
+            background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+            border-radius: 30px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+            max-width: 500px;
+            width: 100%;
+        }
+
+        .title {
+            text-align: center;
+            color: white;
+            font-size: 28px;
+            font-weight: bold;
+            margin-bottom: 30px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        .display-panel {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            border: 3px solid gold;
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 30px;
+            text-align: center;
+            box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.5), 0 0 20px rgba(255, 215, 0, 0.3);
+            min-height: 150px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .verb-label {
+            color: rgba(255, 215, 0, 0.7);
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-bottom: 10px;
+            font-weight: bold;
+        }
+
+        .spinning-verb {
+            font-size: 48px;
+            font-weight: bold;
+            color: #00ff00;
+            text-shadow: 0 0 10px rgba(0, 255, 0, 0.5);
+            min-height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            animation: pulse 0.5s ease-in-out;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        .spinning-verb.spinning {
+            animation: spin 0.6s ease-in-out;
+        }
+
+        @keyframes spin {
+            0% { transform: rotateY(0deg) scale(1); }
+            50% { transform: rotateY(180deg) scale(0.8); }
+            100% { transform: rotateY(360deg) scale(1); }
+        }
+
+        .forms-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .form-display {
+            background: rgba(0, 0, 0, 0.3);
+            border: 2px solid rgba(255, 215, 0, 0.3);
+            border-radius: 8px;
+            padding: 12px;
+            text-align: center;
+            min-height: 60px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .form-label {
+            font-size: 10px;
+            color: rgba(255, 215, 0, 0.6);
+            text-transform: uppercase;
+            margin-bottom: 5px;
+        }
+
+        .form-text {
+            font-size: 16px;
+            font-weight: bold;
+            color: #00ff00;
+            text-shadow: 0 0 5px rgba(0, 255, 0, 0.3);
+            min-height: 25px;
+        }
+
+        .form-text.hidden {
+            color: rgba(0, 255, 0, 0.2);
+        }
+
+        .form-text.hidden::after {
+            content: "?";
+        }
+
+        .controls {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .lever-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .lever {
+            width: 60px;
+            height: 100px;
+            background: linear-gradient(90deg, #ff4444 0%, #ff6666 50%, #ff4444 100%);
+            border: 3px solid #cc0000;
+            border-radius: 10px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3), inset -2px -2px 5px rgba(0, 0, 0, 0.3);
+            transition: transform 0.2s, box-shadow 0.2s;
+            transform-origin: center top;
+        }
+
+        .lever:hover:not(.spinning-lever) {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4), inset -2px -2px 5px rgba(0, 0, 0, 0.3);
+        }
+
+        .lever:active:not(.spinning-lever) {
+            transform: rotateZ(15deg);
+        }
+
+        .lever.spinning-lever {
+            animation: leverPull 0.6s ease-in-out;
+        }
+
+        @keyframes leverPull {
+            0% { transform: rotateZ(0deg); }
+            50% { transform: rotateZ(25deg); }
+            100% { transform: rotateZ(0deg); }
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        button {
+            padding: 12px 20px;
+            font-size: 14px;
+            font-weight: bold;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-reveal {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-reveal:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-speak {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+        }
+
+        .btn-speak:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(245, 87, 108, 0.4);
+        }
+
+        .btn-speak:disabled {
+            opacity: 0.5;
+        }
+
+        .color-scheme-selector {
+            display: flex;
+            gap: 8px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 2px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .color-swatch {
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            cursor: pointer;
+            border: 3px solid transparent;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+        }
+
+        .color-swatch:hover {
+            transform: scale(1.1);
+        }
+
+        .color-swatch.active {
+            border-color: white;
+            box-shadow: 0 0 15px rgba(255, 255, 255, 0.5);
+        }
+
+        .swatch-red { background: linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%); }
+        .swatch-teal { background: linear-gradient(135deg, #1abc9c 0%, #16a085 100%); }
+        .swatch-blue { background: linear-gradient(135deg, #3498db 0%, #2980b9 100%); }
+        .swatch-coral { background: linear-gradient(135deg, #ff7979 0%, #ff6348 100%); }
+        .swatch-purple { background: linear-gradient(135deg, #9b59b6 0%, #8e44ad 100%); }
+        .swatch-gold { background: linear-gradient(135deg, #f39c12 0%, #e67e22 100%); }
+
+        .theme-red { --primary: #ff6b6b; --secondary: #ff8c8c; --accent: #ee5a6f; }
+        .theme-teal { --primary: #1abc9c; --secondary: #48dbfb; --accent: #16a085; }
+        .theme-blue { --primary: #3498db; --secondary: #5dade2; --accent: #2980b9; }
+        .theme-coral { --primary: #ff7979; --secondary: #ffb0b0; --accent: #ff6348; }
+        .theme-purple { --primary: #9b59b6; --secondary: #af7ac5; --accent: #8e44ad; }
+        .theme-gold { --primary: #f39c12; --secondary: #f8b739; --accent: #e67e22; }
+
+        .app-wrapper.theme-red {
+            background: linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%);
+        }
+
+        .app-wrapper.theme-teal {
+            background: linear-gradient(135deg, #1abc9c 0%, #48dbfb 100%);
+        }
+
+        .app-wrapper.theme-blue {
+            background: linear-gradient(135deg, #3498db 0%, #5dade2 100%);
+        }
+
+        .app-wrapper.theme-coral {
+            background: linear-gradient(135deg, #ff7979 0%, #ffb0b0 100%);
+        }
+
+        .app-wrapper.theme-purple {
+            background: linear-gradient(135deg, #9b59b6 0%, #af7ac5 100%);
+        }
+
+        .app-wrapper.theme-gold {
+            background: linear-gradient(135deg, #f39c12 0%, #f8b739 100%);
+        }
+
+        .btn-reveal {
+            background: linear-gradient(135deg, var(--primary, #667eea) 0%, var(--accent, #764ba2) 100%);
+        }
+
+        .btn-reveal:hover:not(:disabled) {
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .lever {
+            background: linear-gradient(90deg, var(--primary, #ff4444) 0%, var(--secondary, #ff6666) 50%, var(--primary, #ff4444) 100%);
+            border-color: var(--accent, #cc0000);
+        }
+    </style>
+  <style>body { box-sizing: border-box; }</style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+ </head>
+ <body>
+  <div class="app-wrapper theme-purple">
+   <div class="machine-container">
+    <div class="title">
+     🎰 VERB SLOT MACHINE 🎰
+    </div>
+    <div class="display-panel">
+     <div class="verb-label">
+      Form 1 (Base Verb)
+     </div>
+     <div class="spinning-verb" id="verbDisplay">
+      PULL LEVER
+     </div>
+     <div class="forms-container">
+      <div class="form-display">
+       <div class="form-label">
+        Form 1
+       </div>
+       <div class="form-text" id="form1Text"></div>
+      </div>
+      <div class="form-display">
+       <div class="form-label">
+        Form 2
+       </div>
+       <div class="form-text hidden" id="form2Text"></div>
+      </div>
+      <div class="form-display">
+       <div class="form-label">
+        Form 3
+       </div>
+       <div class="form-text hidden" id="form3Text"></div>
+      </div>
+     </div>
+    </div>
+    <div class="controls">
+     <div class="lever-container">
+      <div class="lever" id="lever">
+       🎲
+      </div><small style="color: white; opacity: 0.7;">PULL LEVER</small>
+     </div>
+    </div>
+    <div class="button-group">
+     <button class="btn-reveal" id="revealBtn">REVEAL FORMS</button> <button class="btn-speak" id="speakBtn" disabled>🔊 SPEAK</button> <button class="btn-reveal" id="newCycleBtn">NEW CYCLE</button>
+    </div>
+    <div style="display: flex; gap: 10px; justify-content: center; margin-top: 15px; flex-wrap: wrap; align-items: center;"><label for="voiceSelect" style="color: white; font-size: 12px; font-weight: bold; text-transform: uppercase;">Voice:</label> <select id="voiceSelect" style="padding: 8px 12px; border-radius: 6px; border: 2px solid rgba(255,255,255,0.3); background: rgba(255,255,255,0.1); color: white; font-size: 12px; font-weight: bold;"> <option value="">Default</option> </select>
+    </div>
+    <div class="color-scheme-selector">
+     <div class="color-swatch swatch-purple active" data-theme="purple"></div>
+     <div class="color-swatch swatch-red" data-theme="red"></div>
+     <div class="color-swatch swatch-teal" data-theme="teal"></div>
+     <div class="color-swatch swatch-blue" data-theme="blue"></div>
+     <div class="color-swatch swatch-coral" data-theme="coral"></div>
+     <div class="color-swatch swatch-gold" data-theme="gold"></div>
+    </div>
+   </div>
+  </div>
+  <script>
+        // Complete verb database
+        const verbs = [
+            { f1: 'cost', f2: 'cost', f3: 'cost' },
+            { f1: 'cut', f2: 'cut', f3: 'cut' },
+            { f1: 'hit', f2: 'hit', f3: 'hit' },
+            { f1: 'let', f2: 'let', f3: 'let' },
+            { f1: 'put', f2: 'put', f3: 'put' },
+            { f1: 'shut', f2: 'shut', f3: 'shut' },
+            { f1: 'bring', f2: 'brought', f3: 'brought' },
+            { f1: 'build', f2: 'built', f3: 'built' },
+            { f1: 'buy', f2: 'bought', f3: 'bought' },
+            { f1: 'catch', f2: 'caught', f3: 'caught' },
+            { f1: 'feel', f2: 'felt', f3: 'felt' },
+            { f1: 'find', f2: 'found', f3: 'found' },
+            { f1: 'get', f2: 'got', f3: 'got' },
+            { f1: 'have', f2: 'had', f3: 'had' },
+            { f1: 'hear', f2: 'heard', f3: 'heard' },
+            { f1: 'keep', f2: 'kept', f3: 'kept' },
+            { f1: 'learn', f2: 'learnt', f3: 'learnt' },
+            { f1: 'leave', f2: 'left', f3: 'left' },
+            { f1: 'lend', f2: 'lent', f3: 'lent' },
+            { f1: 'lose', f2: 'lost', f3: 'lost' },
+            { f1: 'make', f2: 'made', f3: 'made' },
+            { f1: 'mean', f2: 'meant', f3: 'meant' },
+            { f1: 'meet', f2: 'met', f3: 'met' },
+            { f1: 'oversleep', f2: 'overslept', f3: 'overslept' },
+            { f1: 'pay', f2: 'paid', f3: 'paid' },
+            { f1: 'read', f2: 'read', f3: 'read' },
+            { f1: 'run', f2: 'ran', f3: 'run' },
+            { f1: 'say', f2: 'said', f3: 'said' },
+            { f1: 'sell', f2: 'sold', f3: 'sold' },
+            { f1: 'send', f2: 'sent', f3: 'sent' },
+            { f1: 'sit', f2: 'sat', f3: 'sat' },
+            { f1: 'sleep', f2: 'slept', f3: 'slept' },
+            { f1: 'spell', f2: 'spelled', f3: 'spelled' },
+            { f1: 'tell', f2: 'told', f3: 'told' },
+            { f1: 'think', f2: 'thought', f3: 'thought' },
+            { f1: 'understand', f2: 'understood', f3: 'understood' },
+            { f1: 'win', f2: 'won', f3: 'won' },
+            { f1: 'spend', f2: 'spent', f3: 'spent' },
+            { f1: 'teach', f2: 'taught', f3: 'taught' },
+            { f1: 'be', f2: 'was', f3: 'been' },
+            { f1: 'begin', f2: 'began', f3: 'begun' },
+            { f1: 'break', f2: 'broke', f3: 'broken' },
+            { f1: 'choose', f2: 'chose', f3: 'chosen' },
+            { f1: 'come', f2: 'came', f3: 'come' },
+            { f1: 'do', f2: 'did', f3: 'done' },
+            { f1: 'drink', f2: 'drank', f3: 'drunk' },
+            { f1: 'drive', f2: 'drove', f3: 'driven' },
+            { f1: 'eat', f2: 'ate', f3: 'eaten' },
+            { f1: 'fall', f2: 'fell', f3: 'fallen' },
+            { f1: 'forget', f2: 'forgot', f3: 'forgotten' },
+            { f1: 'give', f2: 'gave', f3: 'given' },
+            { f1: 'go', f2: 'went', f3: 'gone' },
+            { f1: 'grow', f2: 'grew', f3: 'grown' },
+            { f1: 'know', f2: 'knew', f3: 'known' },
+            { f1: 'lie', f2: 'lay', f3: 'lain' },
+            { f1: 'lay', f2: 'laid', f3: 'laid' },
+            { f1: 'ride', f2: 'rode', f3: 'ridden' },
+            { f1: 'ring', f2: 'rang', f3: 'rung' },
+            { f1: 'see', f2: 'saw', f3: 'seen' },
+            { f1: 'show', f2: 'showed', f3: 'shown' },
+            { f1: 'sing', f2: 'sang', f3: 'sung' },
+            { f1: 'speak', f2: 'spoke', f3: 'spoken' },
+            { f1: 'steal', f2: 'stole', f3: 'stolen' },
+            { f1: 'swim', f2: 'swam', f3: 'swum' },
+            { f1: 'take', f2: 'took', f3: 'taken' },
+            { f1: 'wear', f2: 'wore', f3: 'worn' },
+            { f1: 'write', f2: 'wrote', f3: 'written' }
+        ];
+
+        let currentVerb = null;
+        let isSpinning = false;
+        let formsRevealed = false;
+        let usedVerbs = [];
+        let selectedVoiceIndex = null;
+
+        const verbDisplay = document.getElementById('verbDisplay');
+        const form1Text = document.getElementById('form1Text');
+        const form2Text = document.getElementById('form2Text');
+        const form3Text = document.getElementById('form3Text');
+        const lever = document.getElementById('lever');
+        const revealBtn = document.getElementById('revealBtn');
+        const speakBtn = document.getElementById('speakBtn');
+        const newCycleBtn = document.getElementById('newCycleBtn');
+        const voiceSelect = document.getElementById('voiceSelect');
+        const appWrapper = document.querySelector('.app-wrapper');
+
+        // Sound effect functions
+        function playSpinSound() {
+            const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            const oscillator = audioContext.createOscillator();
+            const gain = audioContext.createGain();
+            oscillator.connect(gain);
+            gain.connect(audioContext.destination);
+            oscillator.frequency.setValueAtTime(400, audioContext.currentTime);
+            oscillator.frequency.exponentialRampToValueAtTime(100, audioContext.currentTime + 0.5);
+            gain.gain.setValueAtTime(0.3, audioContext.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.5);
+            oscillator.start(audioContext.currentTime);
+            oscillator.stop(audioContext.currentTime + 0.5);
+        }
+
+        function playWinSound() {
+            const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            const notes = [523.25, 659.25, 783.99]; // C5, E5, G5
+            notes.forEach((freq, index) => {
+                const osc = audioContext.createOscillator();
+                const gain = audioContext.createGain();
+                osc.connect(gain);
+                gain.connect(audioContext.destination);
+                osc.frequency.setValueAtTime(freq, audioContext.currentTime);
+                gain.gain.setValueAtTime(0.2, audioContext.currentTime + index * 0.15);
+                gain.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + index * 0.15 + 0.3);
+                osc.start(audioContext.currentTime + index * 0.15);
+                osc.stop(audioContext.currentTime + index * 0.15 + 0.3);
+            });
+        }
+
+        function playRevealSound() {
+            const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            const osc = audioContext.createOscillator();
+            const gain = audioContext.createGain();
+            osc.connect(gain);
+            gain.connect(audioContext.destination);
+            osc.frequency.setValueAtTime(800, audioContext.currentTime);
+            gain.gain.setValueAtTime(0.15, audioContext.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.2);
+            osc.start(audioContext.currentTime);
+            osc.stop(audioContext.currentTime + 0.2);
+        }
+
+        function spinVerb() {
+            if (isSpinning) return;
+            
+            // Check if all verbs have been used in this cycle
+            if (usedVerbs.length >= verbs.length) {
+                alert('All verbs used! Click "NEW CYCLE" to start fresh.');
+                return;
+            }
+            
+            isSpinning = true;
+            formsRevealed = false;
+            playSpinSound();
+            
+            verbDisplay.classList.add('spinning');
+            lever.classList.add('spinning-lever');
+            revealBtn.disabled = true;
+            speakBtn.disabled = true;
+            
+            form1Text.textContent = '';
+            form2Text.textContent = '';
+            form3Text.textContent = '';
+            form2Text.classList.add('hidden');
+            form3Text.classList.add('hidden');
+
+            setTimeout(() => {
+                let randomVerb;
+                do {
+                    randomVerb = verbs[Math.floor(Math.random() * verbs.length)];
+                } while (usedVerbs.includes(randomVerb.f1));
+                
+                currentVerb = randomVerb;
+                usedVerbs.push(randomVerb.f1);
+                
+                verbDisplay.textContent = currentVerb.f1;
+                form1Text.textContent = currentVerb.f1;
+                verbDisplay.classList.remove('spinning');
+                lever.classList.remove('spinning-lever');
+                playWinSound();
+                isSpinning = false;
+                revealBtn.disabled = false;
+            }, 600);
+        }
+
+        function revealForms() {
+            if (formsRevealed || !currentVerb) return;
+            formsRevealed = true;
+            playRevealSound();
+            form2Text.classList.remove('hidden');
+            form2Text.textContent = currentVerb.f2;
+            setTimeout(() => {
+                playRevealSound();
+                form3Text.classList.remove('hidden');
+                form3Text.textContent = currentVerb.f3;
+                speakBtn.disabled = false;
+            }, 150);
+        }
+
+        function speakVerbs() {
+            if (!currentVerb) return;
+            
+            const utteranceF1 = new SpeechSynthesisUtterance(currentVerb.f1);
+            utteranceF1.rate = 0.8;
+            if (selectedVoiceIndex !== null) {
+                const voices = window.speechSynthesis.getVoices();
+                if (voices[selectedVoiceIndex]) {
+                    utteranceF1.voice = voices[selectedVoiceIndex];
+                }
+            }
+            
+            const utteranceF2 = new SpeechSynthesisUtterance(currentVerb.f2);
+            utteranceF2.rate = 0.8;
+            if (selectedVoiceIndex !== null) {
+                const voices = window.speechSynthesis.getVoices();
+                if (voices[selectedVoiceIndex]) {
+                    utteranceF2.voice = voices[selectedVoiceIndex];
+                }
+            }
+            
+            const utteranceF3 = new SpeechSynthesisUtterance(currentVerb.f3);
+            utteranceF3.rate = 0.8;
+            if (selectedVoiceIndex !== null) {
+                const voices = window.speechSynthesis.getVoices();
+                if (voices[selectedVoiceIndex]) {
+                    utteranceF3.voice = voices[selectedVoiceIndex];
+                }
+            }
+
+            window.speechSynthesis.cancel();
+            window.speechSynthesis.speak(utteranceF1);
+            utteranceF1.onend = () => {
+                setTimeout(() => window.speechSynthesis.speak(utteranceF2), 500);
+                utteranceF2.onend = () => {
+                    setTimeout(() => window.speechSynthesis.speak(utteranceF3), 500);
+                };
+            };
+        }
+
+        function populateVoices() {
+            const voices = window.speechSynthesis.getVoices();
+            voiceSelect.innerHTML = '<option value="">Default</option>';
+            voices.forEach((voice, index) => {
+                const option = document.createElement('option');
+                option.value = index;
+                option.textContent = `${voice.name} (${voice.lang})`;
+                voiceSelect.appendChild(option);
+            });
+        }
+
+        function startNewCycle() {
+            usedVerbs = [];
+            currentVerb = null;
+            formsRevealed = false;
+            verbDisplay.textContent = 'PULL LEVER';
+            form1Text.textContent = '';
+            form2Text.textContent = '';
+            form3Text.textContent = '';
+            form2Text.classList.add('hidden');
+            form3Text.classList.add('hidden');
+            revealBtn.disabled = true;
+            speakBtn.disabled = true;
+            playWinSound();
+        }
+
+        // Event listeners
+        lever.addEventListener('click', spinVerb);
+        revealBtn.addEventListener('click', revealForms);
+        speakBtn.addEventListener('click', speakVerbs);
+        newCycleBtn.addEventListener('click', startNewCycle);
+        voiceSelect.addEventListener('change', (e) => {
+            selectedVoiceIndex = e.target.value === '' ? null : parseInt(e.target.value);
+        });
+
+        // Populate voices when available
+        if (window.speechSynthesis.onvoiceschanged !== undefined) {
+            window.speechSynthesis.onvoiceschanged = populateVoices;
+        }
+        populateVoices();
+        document.querySelectorAll('.color-swatch').forEach(swatch => {
+            swatch.addEventListener('click', () => {
+                const theme = swatch.dataset.theme;
+                document.querySelectorAll('.color-swatch').forEach(s => s.classList.remove('active'));
+                swatch.classList.add('active');
+                
+                appWrapper.classList.remove('theme-red', 'theme-teal', 'theme-blue', 'theme-coral', 'theme-purple', 'theme-gold');
+                appWrapper.classList.add(`theme-${theme}`);
+            });
+        });
+    </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9d61e0d577ef7340',t:'MTc3MjQ2OTk5NC4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
